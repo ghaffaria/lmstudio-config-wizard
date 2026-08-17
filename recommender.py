@@ -1,4 +1,22 @@
-import math
+def _parse_gpu_memory_mb(value):
+    """Normalize GPU memory inputs to an integer MiB value."""
+    if isinstance(value, str):
+        parts = value.strip().split()
+        if not parts:
+            return 0
+
+        number = parts[0]
+        unit = parts[1].upper() if len(parts) > 1 else "MB"
+        try:
+            value = float(number) * (1024 if unit.startswith("G") else 1)
+        except ValueError:
+            return 0
+
+    try:
+        return max(0, round(float(value)))
+    except (ValueError, TypeError):
+        return 0
+
 
 def recommend_settings(hardware_info: dict, model_profile: dict) -> dict:
     """
@@ -10,11 +28,7 @@ def recommend_settings(hardware_info: dict, model_profile: dict) -> dict:
     cpu_logical_cores = int(hardware_info.get("logical_cores", 4)) # Ensure int for calculations
 
     gpu_name = hardware_info.get("gpu", "None")
-    # Fix: Ensure gpu_memory_mb is treated as a number. If 'Unknown' or not convertible, default to 0.
-    try:
-        gpu_memory_mb = int(hardware_info.get("gpu_memory_mb", 0))
-    except (ValueError, TypeError): # Handles cases where it might be "Unknown" string or None
-        gpu_memory_mb = 0
+    gpu_memory_mb = _parse_gpu_memory_mb(hardware_info.get("gpu_memory_mb", 0))
 
     # Fix: Use 'goal' from model_profile, as 'usage_needs' is not returned by model_profile.py
     user_goal = model_profile.get("goal", "Balanced/general purpose")
